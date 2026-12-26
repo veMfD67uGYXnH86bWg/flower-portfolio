@@ -6,6 +6,7 @@ import Header from './Header.js'
 import { LANGUAGES } from './languages/index.js'
 import resumes from './languages/resumes.js'
 import { PROJECTS } from './projects.js'
+import Theme from './Theme.js'
 import Typewriter from './Typewriter.js'
 
 /* The page in front of the garden: which text is showing, in which language, and moving between pages.
@@ -19,6 +20,7 @@ export default class Site {
         this.title = document.querySelector('.title')
         this.note = document.querySelector('.note')
         this.sheet = document.querySelector('.sheet')
+        this.download = document.querySelector('.download')
         this.projects = document.querySelector('.projects')
         this.projectsTitle = document.querySelector('.projects h2')
         this.more = document.querySelector('.more')
@@ -28,15 +30,17 @@ export default class Site {
         this.contact = document.querySelector('.contact')
         this.languages = document.querySelector('.languages')
 
-        this.params = { leave: 1.3, dissolve: .45 }   // seconds: old flowers going, text dissolving
+        this.params = { leave: 1.3, dissolve: .45, fade: .25 }   // seconds: old flowers going, text dissolving, day to night
         this.defaults = { ...this.params }
 
         this.header = new Header()
+        this.theme = new Theme()
         this.typewriter = new Typewriter(this.title)
         this.cards = new Cards(document.querySelector('.cards'))
         this.dissolve = new Dissolve(document.querySelector('.page'))
         this.setLanguages()
         this.setDebug()
+        this.theme.setTime(this.params.fade)
 
         // First visit to an address without a language: switch to the visitor's own
         const { page, explicit } = readAddress(location.pathname)
@@ -71,7 +75,7 @@ export default class Site {
         document.addEventListener('click', event => {
             const link = event.target.closest?.('a')
             const special = event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey   // new tab, download...
-            if (!link || special || event.defaultPrevented || link.origin !== location.origin || link.target) return
+            if (!link || special || event.defaultPrevented || link.origin !== location.origin || link.target || link.hasAttribute('download')) return
             event.preventDefault()
             if (link.dataset.language) rememberLanguage(link.dataset.language)   // an actual choice beats the browser's settings
             const { language, page } = readAddress(link.pathname), address = writeAddress(language, page)
@@ -110,9 +114,13 @@ export default class Site {
         this.contact.textContent = words.contact
         this.menu.ariaLabel = words.menuLabel
         this.languages.ariaLabel = words.languageLabel
+        this.theme.setWords(words)
         this.sheet.innerHTML = resumes[language]
         this.title.hidden = sheet
-        this.sheet.hidden = !sheet
+        this.sheet.hidden = this.download.hidden = !sheet
+        this.download.textContent = words.resumePdf.button
+        this.download.href = words.resumePdf.file
+        this.download.download = words.resumePdf.saveAs
 
         if (Array.isArray(title)) translating ? this.typewriter.translate(title) : this.typewriter.start(title)
         else {
@@ -160,9 +168,12 @@ export default class Site {
         const folder = this.debug.ui.addFolder({ title: 'Page change (seconds)' })
         folder.addBinding(this.params, 'leave', { label: 'Flowers leave', min: .2, max: 4, step: .05 })
         folder.addBinding(this.params, 'dissolve', { label: 'Text dissolve', min: 0, max: 2, step: .05 })
+        folder.addBinding(this.params, 'fade', { label: 'Theme fade', min: 0, max: 4, step: .05 })
+        folder.on('change', () => this.theme.setTime(this.params.fade))
         folder.addButton({ title: 'Reset' }).on('click', () => {
             Object.assign(this.params, this.defaults)
             folder.refresh()
+            this.theme.setTime(this.params.fade)
             this.debug.save()
         })
     }

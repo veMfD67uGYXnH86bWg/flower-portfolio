@@ -1,13 +1,22 @@
 @font-face{font-family:"HarmonyOS Sans";font-weight:400;font-display:swap;src:url("/fonts/HarmonyOS_Sans_Regular.woff") format("woff")}
 @font-face{font-family:"HarmonyOS Sans";font-weight:500;font-display:swap;src:url("/fonts/HarmonyOS_Sans_Medium.woff") format("woff")}
 :root{
-  --paper:#e6e5f2;
-  --ink:#47436b;
-  --petal:#e9c3cf;
+  --ink:#47436b;            /* text, and anything solid */
+  --on-ink:#f6f1f6;         /* text on that */
+  --sheet:#fcf9fb;          /* cards and the resume */
+  --tag:#e6e1f0;
+  --soft:#69648c;           /* quieter text */
+  --accent:#8a5474;
+  --bullet:#d79fb2;
+  --petal:#e9c3cf;          /* selected text */
+  --shade:#47436b;          /* the dotted shadow of cards and buttons */
+  --panel:#f3edf4;
+  --back-top:#dfe5f3;--back-bottom:#f3e7ec;     /* behind the garden, before it appears */
   --cell:3px;               /* one dither pixel; Sizes.js keeps it on whole device pixels */
   --edge:clamp(20px,4vw,64px);
   --underline-time:.28s;    /* these two are set by site/Header.js */
   --contact-time:.2s;
+  --shade-checker:conic-gradient(var(--shade) 25%,#0000 0 50%,var(--shade) 0 75%,#0000 0) 0 0/calc(var(--cell)*2) calc(var(--cell)*2);
   --checker:conic-gradient(var(--ink) 25%,#0000 0 50%,var(--ink) 0 75%,#0000 0) 0 0/calc(var(--cell)*2) calc(var(--cell)*2);
   --c:var(--cell);
   --pixel-corners:polygon(0 calc(2*var(--c)),var(--c) calc(2*var(--c)),var(--c) var(--c),calc(2*var(--c)) var(--c),calc(2*var(--c)) 0,
@@ -15,15 +24,46 @@
     100% calc(100% - 2*var(--c)),calc(100% - var(--c)) calc(100% - 2*var(--c)),calc(100% - var(--c)) calc(100% - var(--c)),calc(100% - 2*var(--c)) calc(100% - var(--c)),calc(100% - 2*var(--c)) 100%,
     calc(2*var(--c)) 100%,calc(2*var(--c)) calc(100% - var(--c)),var(--c) calc(100% - var(--c)),var(--c) calc(100% - 2*var(--c)),0 calc(100% - 2*var(--c)));
 }
+/* Dark mode: only the colours change. On screen only, so printing always gives dark text on white. */
+@media screen{
+  html[data-theme=dark]{
+    color-scheme:dark;
+    --ink:#ece5f5;--on-ink:#2a2748;--sheet:#2b2849;--tag:#423c67;--soft:#b9b2d4;--accent:#efb0ca;--petal:#6d4a75;
+    --shade:#7a72a6;--panel:#322e54;--back-top:#1b1d3b;--back-bottom:#3b3059;
+  }
+  /* Muted: nearly black and white, but picked by hand. Warm paper and soft black ink by day, charcoal by night. */
+  html[data-muted]{
+    --ink:#2f2e2c;--on-ink:#f8f6f2;--sheet:#fefdfb;--tag:#eae7e2;--soft:#6a6762;--accent:#7b5a50;--petal:#ddd3c8;
+    --shade:#8b8781;--panel:#f4f2ee;--bullet:#b89a8d;--back-top:#dfddd8;--back-bottom:#f9f8f5;
+  }
+  html[data-muted][data-theme=dark]{
+    --ink:#ebe8e3;--on-ink:#1f1f1f;--sheet:#262626;--tag:#3a3938;--soft:#aba7a0;--accent:#d8b5a7;--petal:#584f49;
+    --shade:#65625e;--panel:#2c2c2b;--back-top:#151617;--back-bottom:#2a2b2b;
+  }
+}
+/* Telling the browser these are colours lets it fade them, everywhere they're used at once */
+@property --ink{syntax:"<color>";inherits:true;initial-value:#47436b}
+@property --on-ink{syntax:"<color>";inherits:true;initial-value:#47436b}
+@property --sheet{syntax:"<color>";inherits:true;initial-value:#47436b}
+@property --tag{syntax:"<color>";inherits:true;initial-value:#47436b}
+@property --soft{syntax:"<color>";inherits:true;initial-value:#47436b}
+@property --accent{syntax:"<color>";inherits:true;initial-value:#47436b}
+@property --petal{syntax:"<color>";inherits:true;initial-value:#47436b}
+@property --shade{syntax:"<color>";inherits:true;initial-value:#47436b}
+@property --panel{syntax:"<color>";inherits:true;initial-value:#47436b}
+@property --back-top{syntax:"<color>";inherits:true;initial-value:#47436b}
+@property --back-bottom{syntax:"<color>";inherits:true;initial-value:#47436b}
+html{transition:--ink var(--theme-time,0s),--on-ink var(--theme-time,0s),--sheet var(--theme-time,0s),--tag var(--theme-time,0s),--soft var(--theme-time,0s),--accent var(--theme-time,0s),--petal var(--theme-time,0s),--shade var(--theme-time,0s),--panel var(--theme-time,0s),--back-top var(--theme-time,0s),--back-bottom var(--theme-time,0s)}
+
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 /* Until Site.js knows the language, show no words rather than the wrong ones. Browsers without JavaScript skip this. */
 @media (scripting:enabled){html:not([data-page]) :is(nav,.tools,.page){visibility:hidden;animation:show-anyway 0s 2s forwards}}
 @keyframes show-anyway{to{visibility:visible}}    /* if the script never gets there, show the words after two seconds */
-html{overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#47436b80 #0000}
+html{overflow:hidden auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 50%,#0000) #0000}
 body{
   position:relative;display:flex;flex-direction:column;min-height:100svh;width:100vw;    /* vw ignores the scrollbar, so the header doesn't shift between pages */
-  background:linear-gradient(#dfe5f3,#f3e7ec) fixed;color:var(--ink);
+  background:linear-gradient(var(--back-top),var(--back-bottom)) fixed;color:var(--ink);
   font:18px/1.45 "HarmonyOS Sans",system-ui,sans-serif;
 }
 .garden{position:absolute;inset:0;overflow:hidden;pointer-events:none}    /* as long as the page, and scrolls with it */
@@ -42,6 +82,11 @@ nav{display:flex;gap:clamp(18px,2.6vw,40px)}
 .tools{justify-self:end;display:flex;align-items:center;gap:clamp(16px,2vw,28px)}
 .languages{display:flex;gap:14px;font-size:16px}
 :is(nav,.languages) a{position:relative;display:block;line-height:44px}
+/* the two theme switches: a drop, filled or empty of colour, and the moon by day or the sun by night */
+.switch{display:grid;place-items:center;width:32px;height:44px;margin:0 -5px;padding:0;border:0;background:none;color:inherit;cursor:pointer}
+.switch svg{width:22px;height:22px;fill:currentColor;transition:translate .2s steps(3)}
+.switch:hover svg{translate:0 calc(var(--cell)*-1)}
+[data-theme=dark] .moon,html:not([data-theme=dark]) .sun,[data-muted] .drop-full,html:not([data-muted]) .drop-empty{display:none}
 /* underline made of the same checker the garden is dithered with */
 :is(nav,.languages) a::after{
   content:"";position:absolute;left:0;bottom:4px;height:calc(var(--cell)*2);width:0;
@@ -50,7 +95,7 @@ nav{display:flex;gap:clamp(18px,2.6vw,40px)}
 }
 :is(nav,.languages) a:is(:hover,[aria-current])::after{width:100%}
 
-.button{position:relative;display:block;width:fit-content;line-height:44px;padding:0 20px;color:#f6f1f6;isolation:isolate}
+.button{position:relative;display:block;width:fit-content;line-height:44px;padding:0 20px;color:var(--on-ink);isolation:isolate}
 .button::before,.button::after{
   content:"";position:absolute;inset:0;z-index:-1;
   clip-path:var(--pixel-corners);
@@ -58,7 +103,7 @@ nav{display:flex;gap:clamp(18px,2.6vw,40px)}
 .button::before{background:var(--ink)}
 .button::after{
   z-index:-2;translate:0 0;transition:translate var(--contact-time) steps(3);
-  background:var(--checker);
+  background:var(--shade-checker);
 }
 .button:hover::after{translate:calc(var(--cell)*2) calc(var(--cell)*2)}
 .button:active{translate:var(--cell) var(--cell)}
@@ -96,7 +141,7 @@ h2{font-weight:500;letter-spacing:-.015em}
 .card img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
 .card h3{width:fit-content;margin:16px 6px 0;font-size:21px;font-weight:500;line-height:1.3}
 .card ul{display:flex;flex-wrap:wrap;gap:8px;margin:12px 6px 0;padding:0;list-style:none}
-.card li{padding:3px 10px;background:#e6e1f0;font-size:14px;clip-path:var(--pixel-corners)}
+.card li{padding:3px 10px;background:var(--tag);font-size:14px;clip-path:var(--pixel-corners)}
 
 /* footer: the big flowers, with a card on top of them at the right */
 footer{
@@ -107,19 +152,20 @@ footer{
 .footer-note{margin-top:10px}
 .socials{display:flex;gap:14px;margin-top:22px;padding:0;list-style:none}
 .socials a{display:grid;place-items:center;width:48px;height:48px;clip-path:var(--pixel-corners);transition:background .2s steps(3),color .2s steps(3)}
-.socials a:hover{background:var(--ink);color:#f6f1f6}
+.socials a:hover{background:var(--ink);color:var(--on-ink)}
 .socials a:focus-visible{outline-offset:calc(var(--cell)*-1)}
 .socials svg{width:26px;height:26px;fill:currentColor}
 .copyright{margin-top:18px;font-size:15px}
 
 /* the resume: a sheet of paper lying on the garden */
 [data-page=resume] .hero{padding-top:36px;padding-bottom:120px}
+.download{margin:0 max(0px,calc(50% - 410px)) 24px auto}      /* lines up with the right edge of the sheet */
 .sheet{
   position:relative;isolation:isolate;width:min(100%,820px);margin:0 auto;padding:clamp(24px,6vw,60px);
   font-size:15px;line-height:1.5;
 }
-:is(.sheet,.card,.footer-content)::before,:is(.sheet,.card,.footer-content)::after{content:"";position:absolute;inset:0;z-index:-1;background:#fcf9fb;clip-path:var(--pixel-corners)}
-:is(.sheet,.card,.footer-content)::after{z-index:-2;background:var(--checker);translate:calc(var(--cell)*2) calc(var(--cell)*2)}
+:is(.sheet,.card,.footer-content)::before,:is(.sheet,.card,.footer-content)::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--sheet);clip-path:var(--pixel-corners)}
+:is(.sheet,.card,.footer-content)::after{z-index:-2;background:var(--shade-checker);translate:calc(var(--cell)*2) calc(var(--cell)*2)}
 .card::after{transition:translate .2s steps(3)}
 .card:not(:hover)::after{translate:0 0}
 .sheet ul{list-style:none;padding:0}
@@ -134,31 +180,34 @@ footer{
 .resume-contact{text-align:right}
 .resume-body{display:grid;grid-template-columns:1fr 200px;gap:28px 44px}
 .sheet section+section{margin-top:28px}
-.sheet h2{margin-bottom:10px;font-size:18px;font-weight:500;color:#8a5474}
+.sheet h2{margin-bottom:10px;font-size:18px;font-weight:500;color:var(--accent)}
 .sheet h3{font-size:16px;font-weight:500}
 .sheet article+article,.resume-where+h3{margin-top:18px}
-.resume-where{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;color:#69648c}
+.resume-where{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;color:var(--soft)}
 .resume-main ul{margin-top:6px}
 .resume-main li{position:relative;padding-left:16px}
-.resume-main li::before{content:"";position:absolute;left:0;top:.55em;width:calc(var(--cell)*2);height:calc(var(--cell)*2);background:#d79fb2}
+.resume-main li::before{content:"";position:absolute;left:0;top:.55em;width:calc(var(--cell)*2);height:calc(var(--cell)*2);background:var(--bullet)}
 
 /* the tweak panel, in the garden's colours */
 .tweaks.tp-dfwv{
   position:fixed;top:84px;right:16px;width:330px;max-width:calc(100vw - 32px);max-height:calc(100svh - 100px);overflow:hidden auto;z-index:3;    /* fixed: stays put while the page scrolls */
-  scrollbar-width:thin;scrollbar-color:#47436b80 #0000;
+  scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 50%,#0000) #0000;
   --bld-vw:150px;
   --tp-base-font-family:"HarmonyOS Sans",system-ui,sans-serif;
-  --tp-base-background-color:#f3edf4;--tp-base-shadow-color:#47436b33;--tp-base-border-radius:0;--tp-blade-border-radius:0;
-  --tp-button-background-color:#47436b;--tp-button-background-color-hover:#5b5683;--tp-button-background-color-focus:#5b5683;--tp-button-background-color-active:#6d689a;--tp-button-foreground-color:#f6f1f6;
-  --tp-container-background-color:#47436b14;--tp-container-background-color-hover:#47436b22;--tp-container-background-color-focus:#47436b22;--tp-container-background-color-active:#47436b2e;--tp-container-foreground-color:#47436b;
-  --tp-input-background-color:#47436b1a;--tp-input-background-color-hover:#47436b26;--tp-input-background-color-focus:#47436b30;--tp-input-background-color-active:#47436b3a;--tp-input-foreground-color:#47436b;
-  --tp-label-foreground-color:#47436b;--tp-groove-foreground-color:#47436b26;
+  --tp-base-background-color:var(--panel);--tp-base-shadow-color:#0003;--tp-base-border-radius:0;--tp-blade-border-radius:0;
+  --tp-button-background-color:var(--ink);--tp-button-background-color-hover:color-mix(in srgb,var(--ink) 88%,var(--sheet));--tp-button-background-color-focus:color-mix(in srgb,var(--ink) 88%,var(--sheet));--tp-button-background-color-active:color-mix(in srgb,var(--ink) 76%,var(--sheet));--tp-button-foreground-color:var(--on-ink);
+  --tp-container-background-color:color-mix(in srgb,var(--ink) 8%,#0000);--tp-container-background-color-hover:color-mix(in srgb,var(--ink) 13%,#0000);--tp-container-background-color-focus:color-mix(in srgb,var(--ink) 13%,#0000);--tp-container-background-color-active:color-mix(in srgb,var(--ink) 18%,#0000);--tp-container-foreground-color:var(--ink);
+  --tp-input-background-color:color-mix(in srgb,var(--ink) 10%,#0000);--tp-input-background-color-hover:color-mix(in srgb,var(--ink) 15%,#0000);--tp-input-background-color-focus:color-mix(in srgb,var(--ink) 19%,#0000);--tp-input-background-color-active:color-mix(in srgb,var(--ink) 23%,#0000);--tp-input-foreground-color:var(--ink);
+  --tp-label-foreground-color:var(--ink);--tp-groove-foreground-color:color-mix(in srgb,var(--ink) 15%,#0000);
 }
 
 @media (max-width:760px){
   body>header{grid-template-columns:1fr auto;padding-top:16px;row-gap:4px}
   nav{grid-row:2;grid-column:1/-1;justify-content:space-between;gap:12px}
   .name{font-size:23px}
+  .tools{gap:12px}
+  .languages{gap:10px}
+  .tools .button{padding:0 14px}
   .hero{padding-top:clamp(28px,7svh,64px)}
   footer{padding-bottom:clamp(90px,18svh,170px)}
   .tweaks.tp-dfwv{top:auto;bottom:12px;right:12px;max-height:60svh}
@@ -170,12 +219,12 @@ footer{
 }
 @media (min-width:761px) and (max-width:1000px){.cards{gap:44px 32px}.card h3{font-size:18px}}
 @media (min-width:761px) and (orientation:portrait){.title{font-size:9.6vw}}
-@media (prefers-reduced-motion:reduce){:is(nav,.languages) a::after,.button::after,.card::after{transition:none}}
+@media (prefers-reduced-motion:reduce){html,.switch svg,:is(nav,.languages) a::after,.button::after,.card::after{transition:none}}
 
 /* printing, or saving as PDF: just the resume */
 @media print{
   html[data-page=resume],html[data-page=resume] body{height:auto;width:auto;overflow:visible;background:none}
-  [data-page=resume] :is(.garden,body>header,.tweaks){display:none}
+  [data-page=resume] :is(.garden,body>header,.tweaks,.download){display:none}
   [data-page=resume] .hero{padding:0}
   [data-page=resume] .sheet{width:auto;padding:0;font-size:10.5pt}
   .sheet::before,.sheet::after{display:none}

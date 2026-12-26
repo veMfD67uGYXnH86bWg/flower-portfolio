@@ -11,9 +11,12 @@ export default {
     contact: 'Contact',
     recentProjects: 'Projets récents',
     seeMore: 'Voir plus',
+    resumePdf: { button: 'Télécharger le PDF', file: '/resume.pdf', saveAs: 'Nathan-CV.pdf' },
     footer: { title: 'Contact', note: 'Écrivez-moi, ou retrouvez-moi ailleurs.' },
     menuLabel: 'Principal',
     languageLabel: 'Langue',
+    darkMode: 'Mode sombre',
+    mutedColours: 'Couleurs sobres',
 
     pages: {
         home:     { link: 'Accueil', tab: 'Nathan, portfolio', title: ROLES.map(role => `${HELLO}\n${role}`), cards: 'recent' },

@@ -20,8 +20,12 @@ export function createRegions({ zones, footer, screen }) {
     return [...pieces, footer]
 }
 
-/* height is the whole page, screen is one window. zones and cards come from measurePage.js */
-export function createPlan({ seed, width: W, height: H, screen, scale: S, zones, regions, cards }) {
+/* A vine in the title takes this long on its clock. The clock isn't run by time but by how much has been typed (see Garden.js),
+   so it only has to be long next to the time a petal takes to open. */
+export const ROLE_TIME = 10
+
+/* height is the whole page, screen is one window. zones, cards and roles come from measurePage.js */
+export function createPlan({ seed, width: W, height: H, screen, scale: S, zones, regions, cards, roles }) {
     let r = rng(seed)
     // Each part draws from its own random numbers. So if one changes height, the others keep their plants.
     const part = number => { r = rng(seed * 101 + number) }
@@ -35,7 +39,7 @@ export function createPlan({ seed, width: W, height: H, screen, scale: S, zones,
 
     const FOOTER_CLOCK = regions.length - 1
     const clockAt = y => max(0, regions.findIndex((region, i) => y < region.bottom || i === FOOTER_CLOCK - 1))
-    const { background: bg, footer: ft, climbers: cl, wisteria: wi, cards: cd, timing, vines } = tweaks
+    const { title: tt, background: bg, footer: ft, climbers: cl, wisteria: wi, cards: cd, timing, vines } = tweaks
 
     /* a stem that bends more and more tightly as it goes, so it ends up rolled in on itself */
     function roll(x, y, a, length, open, tight, turn, ease = 1.4, step = 26 * S) {
@@ -156,11 +160,30 @@ export function createPlan({ seed, width: W, height: H, screen, scale: S, zones,
         add(path, { clock: 0, r: 4.5, leaf: 44, gap: 25, fill: 1e9, delay: timing.stagger * 1.5, speed: timing.background, blooms: Array.from({ length: n }, (_, i) => [(i + R(.35, .85)) / n, 'raceme', R(...wi.length), c]) })
     }
 
+    /* ---- a fine vine waving through a typed line of the title, behind the letters, with a few curling side shoots ---- */
+    function role([left, top, right, bottom], clock) {
+        const h = bottom - top, s = tt.size * h / 110, p1 = r() * TAU, p2 = r() * TAU, k = TAU / (tt.waveLength * h)
+        const look = { overWords: true, clock, layer: 1, size: s / S, leaf: R(...tt.leaf), gap: tt.leafGap, small: small(tt.flower) }
+        const steps = max(6, ceil((right - left) / (h * .22))), path = []
+        for (let i = 0; i <= steps; i++) {
+            const x = lerp(left, right, i / steps), d = x - left
+            path.push([x, top + h * (tt.height + tt.wave * (.75 * sin(d * k + p1) + .25 * sin(d * k * 2.3 + p2)))])
+        }
+        add(path, { ...look, r: tt.thickness, fill: R(...tt.flowerGap), speed: ROLE_TIME })
+        const n = I(tt.sprigs)
+        for (let i = 0; i < n; i++) {
+            const t = (i + R(.15, .75)) / n, at = min(steps - 1, round(t * steps)), [x, y] = path[at], [nx, ny] = path[at + 1], turn = i % 2 ? 1 : -1
+            const shoot = roll(x, y, atan2(ny - y, nx - x) + turn * R(.2, .6), R(...tt.sprig) * s, 110 * s, 22 * s, turn, 1.6, 16 * s)
+            add(shoot, { ...look, r: tt.thickness * .7, fill: R(...tt.flowerGap) * .6, delay: at / steps * ROLE_TIME, speed: 1 })
+        }
+    }
+
     // Later vines avoid earlier ones, so the heavy ones go first
     footer(); climbers()
     zones.forEach((zone, i) => { part(10 + i); background(zone) })
     part(2); wisteria()
     cards.forEach(({ box }, i) => { part(100 + i); card(box, regions.length + i) })
+    roles.forEach((box, i) => { part(200 + i); role(box, regions.length + cards.length + i) })
     return out.sort((a, b) => (b.layer || 0) - (a.layer || 0))
 }
 

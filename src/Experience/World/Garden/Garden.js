@@ -4,11 +4,11 @@ import PetalMaterial from '../../shaders/PetalMaterial.js'
 import StemMaterial from '../../shaders/StemMaterial.js'
 import Sway, { CLOCK, MOST_CLOCKS } from '../../shaders/Sway.js'
 import { clamp } from '../../utils/math.js'
-import { measurePage } from '../../../site/measurePage.js'
+import { measurePage, measureTyped } from '../../../site/measurePage.js'
 import Planter, { PETAL_STRIDE, STEM_STRIDE } from './Planter.js'
 import Planting from './Planting.js'
 import Springs from './Springs.js'
-import { createPlan, createRegions } from './plan.js'
+import { ROLE_TIME, createPlan, createRegions } from './plan.js'
 import { FOLDERS, changedTweaks, defaultsOf, tweaks } from './settings.js'
 
 const { hypot, min, max, random, floor } = Math
@@ -63,15 +63,17 @@ export default class Garden {
         const { width, height, page, cell, columns, rows } = this.sizes
         this.scale = tweaks.vines.size * clamp(width < 760 ? width / 520 : width < height ? min(width / 680, height / 960) : min(width / 1440, height / 860), .55, 2)
 
-        const { keepClear, cardWords, sections, zones, footer, cards } = measurePage()
+        const { keepClear, cardWords, sections, zones, footer, cards, roles } = measurePage()
         const wasGrowing = this.regions?.map(region => region.growing) ?? []
         this.regions = createRegions({ zones, footer, screen: height })
         this.regions.forEach((region, i) => { region.growing = wasGrowing[i] ?? false })
-        this.cards = cards.slice(0, MOST_CLOCKS - this.regions.length)
+        this.roles = roles
+        this.typedText = null                       // measure again
+        this.cards = cards.slice(0, MOST_CLOCKS - this.regions.length - roles.length)
 
         const plot = { width, height: page, scale: this.scale, cell }
         const back = new Planter({ ...plot, keepClear }), front = new Planter({ ...plot, keepClear: cardWords })
-        const plan = createPlan({ seed: this.params.seed, width, height: page, screen: height, scale: this.scale, zones, regions: this.regions, cards: this.cards })
+        const plan = createPlan({ seed: this.params.seed, width, height: page, screen: height, scale: this.scale, zones, regions: this.regions, cards: this.cards, roles })
         for (const vine of plan) (vine.front ? front : back).addVine(vine)
 
         this.setClocks([back, front])
@@ -104,7 +106,7 @@ export default class Garden {
     /* Finds when each part has finished growing. Parts that were already growing carry on. */
     setClocks(planters) {
         const old = this.clocks
-        this.clocks = Array.from({ length: this.regions.length + this.cards.length }, (_, i) => ({ time: old[i]?.time ?? 0, end: 0 }))
+        this.clocks = Array.from({ length: this.regions.length + this.cards.length + this.roles.length }, (_, i) => ({ time: old[i]?.time ?? 0, end: 0 }))
         const read = (list, first, stride) => {
             for (let i = first; i < list.length; i += stride) {
                 const clock = this.clocks[floor(list[i] / CLOCK)]
@@ -144,7 +146,7 @@ export default class Garden {
         })
 
         this.input.on('down', ({ x, y, target }) => {
-            if (this.stillness.matches || target.closest?.('a, .tweaks')) return
+            if (this.stillness.matches || target.closest?.('a, button, .tweaks')) return
             this.springs.push(x, y, 0, 70 * cursor.movement, 70 * this.scale * cursor.reach)
             const [plant, planting] = this.findPlant(x, y)
             if (plant && cursor.petals) planting.falling.drop(plant, 0, 0, this.springs.at(plant.x, plant.y))
@@ -221,12 +223,35 @@ export default class Garden {
         return middle > innerHeight * .2 && middle < innerHeight * .8
     }
 
+    /* How much of each line of the title is typed right now: 0 to 1 */
+    measureRoles() {
+        const text = document.querySelector('.typed')?.textContent ?? document.querySelector('.title').textContent
+        if (text === this.typedText) return         // measuring makes the browser lay out the page, so only when it changed
+        this.typedText = text
+        const typed = measureTyped()
+        this.typedShare = this.roles.map(([left, top, right, bottom]) => {
+            const ends = typed.filter(b => Math.abs(b[1] - top) < (bottom - top) * .3).map(b => b[2])
+            return clamp((max(left, ...ends) - left) / (right - left), 0, 1)
+        })
+    }
+
+    /* A vine in the title grows as the words are typed and shrinks as they're rubbed out */
+    followTyping(clock, share, seconds) {
+        const goal = share > .995 ? max(ROLE_TIME, clock.end) : share * ROLE_TIME
+        const time = max(0, min(clock.time, clock.end))
+        clock.time = goal || time > .05 ? time + (goal - time) * (1 - Math.exp(-seconds * tweaks.title.follow)) : -.01
+    }
+
     /* Moves every clock forward, or backward for what should go */
     grow(seconds, still) {
         const values = this.sway.clocks.array, { speed, unwind, cardSpeed, cardUnwind } = tweaks.growth
+        const firstRole = this.regions.length + this.cards.length
+        if (this.roles.length) this.measureRoles()
         this.clocks.forEach((clock, i) => {
-            const card = i >= this.regions.length, wanted = this.wants(i)
-            if (still) clock.time = !card || wanted ? 60 : -.01
+            const role = i >= firstRole, card = !role && i >= this.regions.length, wanted = !role && this.wants(i)
+            // The title is in the first section, so its vines go when that does
+            if (role && !this.leaving) this.followTyping(clock, this.regions[0].growing ? this.typedShare[i - firstRole] : 0, still ? 1e3 : seconds)
+            else if (still) clock.time = !card || wanted ? 60 : -.01
             else if (wanted && !this.leaving) clock.time = max(0, clock.time) + seconds * (card ? cardSpeed : speed)
             else {
                 // Backwards. Dividing by the time it should take makes big and small parts finish together.
@@ -241,7 +266,7 @@ export default class Garden {
         })
 
         // The picture in front of the page is only drawn when there's something in it
-        this.renderer.showFront = this.front.falling.loose.length > 0 || this.clocks.some((clock, i) => i >= this.regions.length && clock.time > 0)
+        this.renderer.showFront = this.front.falling.loose.length > 0 || this.clocks.some((clock, i) => i >= this.regions.length && i < firstRole && clock.time > 0)
 
         if (!this.leaving) return
         for (const { falling } of this.plantings) falling.fade = max(0, falling.fade - seconds * 3)

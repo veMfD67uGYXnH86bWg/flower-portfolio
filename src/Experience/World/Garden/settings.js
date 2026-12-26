@@ -92,6 +92,20 @@ export const FOLDERS = {
         blooms:    [2, 0, 10, 1, 'Big flowers per vine'],
         bloom:     [[36, 50], 10, 120, 1, 'Big flower size'],
     } },
+    title: { title: 'Vines in the title', replant: true, values: {
+        size:       [.55, .2, 1.5, .01, 'Size'],                      // at the desktop text size; they shrink with the text
+        height:     [.66, 0, 1.2, .01, 'Height in the letters'],      // 0 is the top of the line, 1 the bottom
+        wave:       [.17, 0, .6, .01, 'Wave height'],                 // in line heights, like the next one
+        waveLength: [2.4, .3, 10, .1, 'Wave length'],
+        thickness:  [4, .5, 12, .1, 'Stem thickness'],
+        leaf:       [[34, 48], 5, 120, 1, 'Leaf size'],
+        leafGap:    [34, 8, 150, 1, 'Between leaves'],
+        flower:     [1, .2, 3, .05, 'Flower size'],
+        flowerGap:  [[170, 260], 20, 800, 5, 'Between flowers'],
+        sprigs:     [[4, 6], 0, 20, 1, 'Side shoots'],
+        sprig:      [[110, 200], 20, 600, 5, 'Side shoot length'],
+        follow:     [7, 1, 30, .5, 'Keeps up with typing'],
+    } },
     petals: { title: 'Petals and leaves', replant: true, values: {
         length:     [1, .3, 2, .01, 'Petal length'],
         width:      [1, .3, 2, .01, 'Petal width'],
@@ -149,10 +163,10 @@ export const FOLDERS = {
         far:     [.69, 0, 1, .01, 'Fade: far plants'],
     } },
     edges: { title: 'Edge between sections', values: {
-        width:  [64, 8, 400, 1, 'Scallop width'],
-        height: [20, 0, 120, 1, 'Scallop height'],
-        line:   [2, 0, 10, 1, 'Line (dots)'],
-        shade:  [5, 0, 30, 1, 'Shadow (dots)'],
+        width:  [8, 8, 400, 1, 'Scallop width'],
+        height: [0, 0, 120, 1, 'Scallop height'],
+        line:   [0, 0, 10, 1, 'Line (dots)'],
+        shade:  [15, 0, 30, 1, 'Shadow (dots)'],
     } },
 }
 

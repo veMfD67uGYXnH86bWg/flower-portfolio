@@ -24,6 +24,7 @@ export default class Planter {
 
     /* Would something of this radius cover the words? */
     blocked(x, y, radius) {
+        if (this.overWords) return false
         return this.keepClear.some(b => x > b[0] - radius && x < b[2] + radius && y > b[1] - radius && y < b[3] + radius)
     }
 
@@ -132,6 +133,7 @@ export default class Planter {
 
     /* A whole vine: a smooth stem through the plan's points, then leaves, small flowers and tendrils along it, then the big blooms */
     addVine(v) {
+        this.overWords = v.overWords                                   // only the vines in the title may touch words
         this.scale = this.fullScale * (v.size ?? 1)                    // everything on a small vine is small
         const S = this.scale, r = rng(v.seed), layer = v.layer || 0, look = tweaks.vines
         const line = smooth(v.pts.map(([x, y, z = 0]) => [x * this.width, y * this.height, z]))

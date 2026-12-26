@@ -11,6 +11,8 @@ export default class Renderer {
 
         this.front = this.experience.frontCanvas.getContext('2d')
         this.showFront = false                     // Garden.js switches it on when a card has vines
+        this.look = { night: 0, muted: 0 }         // what it should become. What it is now: this.dither.look
+        this.lookSeconds = 0
         this.needsRender = true
         this.setInstance()
         this.dither = new DitherPass(this.instance)
@@ -43,7 +45,23 @@ export default class Renderer {
         this.needsRender = true
     }
 
+    /* Fades the garden's colours to another look: day or night, muted or not */
+    setLook({ night, muted }, seconds = 0) {
+        this.look = { night: +night, muted: +muted }
+        this.lookSeconds = this.stillness.matches ? 0 : seconds
+    }
+
+    updateLook() {
+        const wanted = this.look, now = this.dither.look
+        if (now.night === wanted.night && now.muted === wanted.muted) return
+        const step = this.lookSeconds ? Math.min(.05, this.experience.time.delta * .001) / this.lookSeconds : 1   // after a hiccup, still fade rather than jump
+        const toward = (from, to) => from < to ? Math.min(to, from + step) : Math.max(to, from - step)
+        this.dither.setLook({ night: toward(now.night, wanted.night), muted: toward(now.muted, wanted.muted) })
+        this.needsRender = true
+    }
+
     update() {
+        this.updateLook()
         if (this.stillness.matches && !this.needsRender) return   // a still picture is drawn once
         this.needsRender = false
         this.renderFront()

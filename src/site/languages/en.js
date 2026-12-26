@@ -11,9 +11,12 @@ export default {
     contact: 'Contact',
     recentProjects: 'Recent projects',
     seeMore: 'See more',
+    resumePdf: { button: 'Download PDF', file: '/resume.pdf', saveAs: 'Nathan-resume.pdf' },   // file: in public/. saveAs: its name once downloaded
     footer: { title: 'Contact', note: 'Write to me, or find me elsewhere.' },
     menuLabel: 'Main',                           // these two are only read aloud by screen readers
     languageLabel: 'Language',
+    darkMode: 'Dark mode',
+    mutedColours: 'Muted colours',
 
     /* link: its name in the menu. tab: the browser tab. title: one line, or a list to type in turn.
        note: a line under the title. cards: 'recent' (three) or 'all' projects, from projects.js.

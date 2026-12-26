@@ -20,6 +20,8 @@ export default class DitherPass {
 
         this.size = uniform(new THREE.Vector2(1, 1))
         this.settings = Object.fromEntries(['shadow', 'outline', 'light', 'bands', 'edgeWidth', 'edgeHeight', 'edgeLine', 'edgeShade'].map(name => [name, uniform(0)]))
+        this.cardShadow = uniform(new THREE.Vector4())                 // what a vine drops on a card: colour and strength
+        this.look = { night: 0, muted: 0 }                             // from 0 to 1, see palette.js
         this.edges = uniformArray([FAR, FAR, FAR], 'float')            // where the 2nd and 3rd section start, in dots. The last one stays FAR
         this.skies = uniformArray([0, 0, 0], 'float')                  // colour number of each section's sky
 
@@ -72,7 +74,7 @@ export default class DitherPass {
                 // Nothing here: show the page. But where a vine passes over a card, drop a dotted shadow on it.
                 const onCard = z.greaterThan(-500).and(shadow.greaterThan(.4)).and(bayer(pixel).lessThan(.5))
                 const colour = read(this.palette, ivec2(shadeOf(plant), ramp)).rgb
-                return select(ramp.notEqual(0), vec4(colour, 1), select(onCard, vec4(.2, .19, .29, 1).mul(.28), vec4(0)))
+                return select(ramp.notEqual(0), vec4(colour, 1), select(onCard, this.cardShadow, vec4(0)))
             }
 
             // Which section of the page this is. Its top edge is a row of scallops, like petals.
@@ -99,10 +101,9 @@ export default class DitherPass {
 
             const isSky = ramp.equal(0)
             const row = select(isSky, int(sky), ramp), shade = shadeOf(select(isSky, open_, plant))
-            // The edge line and its shadow borrow colours from the flowers
             const lined = isSky.and(line.greaterThan(.5)), shaded = isSky.and(cast.mul(.75).greaterThan(bayer(pixel)))
-            const colour = select(lined, read(this.palette, ivec2(3, rampIndex('cream', 0))),
-                select(shaded, read(this.palette, ivec2(2, rampIndex('peri', 0))), read(this.palette, ivec2(shade, row))))
+            const colour = select(lined, read(this.palette, ivec2(3, rampIndex('edge', 0))),
+                select(shaded, read(this.palette, ivec2(0, rampIndex('edge', 0))), read(this.palette, ivec2(shade, row))))
             return vec4(colour.rgb, 1)
         })()
         return material
@@ -125,8 +126,22 @@ export default class DitherPass {
         settings.edgeHeight.value = edges.height / cell
         settings.edgeLine.value = edges.line
         settings.edgeShade.value = edges.shade
-        this.palette.image.data.set(palettePixels([picture.near, picture.middle, picture.far]).data)
+        this.paint()
+    }
+
+    setLook(look) {
+        this.look = look
+        this.paint()
+    }
+
+    /* Plants only know the number of their colour, so changing every colour is just swapping this tiny picture */
+    paint() {
+        const { near, middle, far } = tweaks.picture, { night, muted } = this.look
+        this.palette.image.data.set(palettePixels({ fades: [near, middle, far], night, muted }).data)
         this.palette.needsUpdate = true
+        const strength = .28 + .32 * night                             // a dark card needs a darker shadow to show
+        this.cardShadow.value.set(.2, .19, .29, 1).multiplyScalar(strength)
+        if (night) this.cardShadow.value.lerp(new THREE.Vector4(.03, .03, .07, .6), night)
     }
 
     resize(columns, rows) {
